@@ -66,24 +66,21 @@ resource "kubectl_manifest" "crd" {
 # ----------------------------------------------------------------------------
 
 locals {
-  controller_values = merge(
-    {
-      replicas    = var.replicas
-      tolerations = var.tolerations
-      settings = {
-        clusterName       = var.cluster_name
-        clusterEndpoint   = var.cluster_endpoint
-        interruptionQueue = var.interruption_queue
+  controller_values = {
+    replicas    = var.replicas
+    tolerations = var.tolerations
+    settings = {
+      clusterName       = var.cluster_name
+      clusterEndpoint   = var.cluster_endpoint
+      interruptionQueue = var.interruption_queue
+    }
+    serviceAccount = {
+      annotations = {
+        "eks.amazonaws.com/role-arn" = var.service_account_role_arn
       }
-      serviceAccount = {
-        annotations = {
-          "eks.amazonaws.com/role-arn" = var.service_account_role_arn
-        }
-      }
-      webhook = var.webhook
-    },
-    var.extra_values,
-  )
+    }
+    webhook = var.webhook
+  }
 }
 
 resource "helm_release" "controller" {
@@ -96,5 +93,7 @@ resource "helm_release" "controller" {
   chart   = "${path.module}/charts/karpenter-${var.chart_version}.tgz"
   version = var.chart_version
 
-  values = [yamlencode(local.controller_values)]
+  # extra_values goes in as its own document so Helm deep-merges it. A
+  # shallow merge() replaced whole maps: a settings tweak dropped clusterName.
+  values = [yamlencode(local.controller_values), yamlencode(var.extra_values)]
 }

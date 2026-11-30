@@ -89,7 +89,7 @@ variable "webhook" {
 }
 
 variable "extra_values" {
-  description = "Additional Helm values merged into the rendered values. Use for cluster-specific tweaks not exposed as first-class variables."
+  description = "Additional Helm values, deep-merged on top of the module's values (maps merge, lists and scalars replace). Use for cluster-specific tweaks not exposed as first-class variables, e.g. `settings.featureGates`."
   type        = any
   default     = {}
 }

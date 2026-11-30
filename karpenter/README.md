@@ -62,7 +62,7 @@ The module installs the Karpenter controller and its four v1 CRDs (`EC2NodeClass
 | `replicas` | Controller replica count. | `number` | `2` | no |
 | `tolerations` | Pod tolerations. Defaults to a Fargate-compute toleration so the controller can land before any data-plane node exists. | `list(object)` | (Fargate) | no |
 | `webhook` | Conversion webhook config. Required by Karpenter v1 CRDs. | `object` | `{ enabled = true, port = 8443 }` | no |
-| `extra_values` | Additional Helm values merged into the rendered values. | `any` | `{}` | no |
+| `extra_values` | Additional Helm values, deep-merged on top of the module's values (maps merge, lists and scalars replace). | `any` | `{}` | no |
 
 ## Outputs
 
