@@ -381,3 +381,26 @@ variable "prometheus_resources" {
     requests = { cpu = "100m", memory = "1Gi" }
   }
 }
+
+variable "grafana_image_tag" {
+  type        = string
+  default     = null
+  description = <<-EOT
+    Grafana image tag (docker.io/grafana/grafana), overriding the one the
+    kube-prometheus-stack chart's bundled Grafana chart pins. Use it to take a
+    Grafana patch or security release before a chart ships it, for example
+    "13.2.8". Null (default) keeps the chart's tag. Remove the override once
+    kube_prometheus_version bundles that Grafana version or newer.
+  EOT
+}
+
+variable "loki_image_tag" {
+  type        = string
+  default     = null
+  description = <<-EOT
+    Loki image tag (docker.io/grafana/loki), overriding the chart's appVersion.
+    Use it to take a Loki patch release before a chart ships it, for example
+    "3.6.23". Null (default) keeps the chart's tag. Remove the override once
+    loki_version ships that Loki version or newer.
+  EOT
+}
