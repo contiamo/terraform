@@ -98,7 +98,7 @@ resource "helm_release" "loki" {
   chart      = "loki"
   version    = var.loki_version
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
-  values = [
+  values = concat([
     templatefile(local.loki_values_template,
       {
         LOKI_BUCKET_AWS_REGION                 = data.aws_region.current.region,
@@ -118,7 +118,11 @@ resource "helm_release" "loki" {
         LOKI_RETENTION_SWEEP_INTERVAL          = var.loki_retention_sweep_interval,
       }
     )
-  ]
+    ],
+    # Optional image override, for a patch release the chart does not ship yet.
+    # Unset adds nothing, so existing callers see no change.
+    var.loki_image_tag == null ? [] : [yamlencode({ loki = { image = { tag = var.loki_image_tag } } })],
+  )
 }
 # Prepare Loki datasource conmfigmap that will be picked up by Grafana:
 resource "kubernetes_config_map_v1" "loki_datasource" {
@@ -206,7 +210,7 @@ resource "helm_release" "monitoring" {
   # kps 83 upgrades roll Grafana + Prometheus + Alertmanager — the default 5
   # min is too tight, especially on smaller non-EKS clusters.
   timeout = 900
-  values = [
+  values = concat([
     templatefile("${path.module}/assets/helm-values-monitoring.tpl",
       {
         GRAFANA_PVC_SIZE                                        = var.grafana_pvc_size,
@@ -249,7 +253,11 @@ resource "helm_release" "monitoring" {
         PROMETHEUS_STORAGE_CLASS                                = var.prometheus_storage_class != "" ? var.prometheus_storage_class : var.grafana_pvc_storage_class,
       }
     )
-  ]
+    ],
+    # Optional Grafana image override, for a security patch the bundled
+    # Grafana chart does not ship yet. Unset adds nothing.
+    var.grafana_image_tag == null ? [] : [yamlencode({ grafana = { image = { tag = var.grafana_image_tag } } })],
+  )
 }
 
 # Grafana Alloy, log shipper. Replaces promtail (which the project archived

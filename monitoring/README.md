@@ -126,6 +126,10 @@ loki_retention_period = "365d"
 
 Retention also provides the log deletion API (`/loki/api/v1/delete`).
 
+### Image overrides for patch releases
+
+`grafana_image_tag` and `loki_image_tag` pin the Grafana and Loki images when a patch or security release is out before a chart bundles it (for example `grafana_image_tag = "13.2.8"` on kube-prometheus-stack 92.0.0, whose Grafana chart ships 13.2.3). Unset, they add nothing to the Helm values. Remove the override once the chart version you pin ships that version or newer.
+
 ### Grafana plugins
 
 ```hcl
