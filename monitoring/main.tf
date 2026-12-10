@@ -98,6 +98,10 @@ resource "helm_release" "loki" {
   chart      = "loki"
   version    = var.loki_version
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
+  # The loki-canary DaemonSet rolls one node at a time; on EKS (11 nodes) a
+  # chart bump took longer than Helm's default 5 min and the apply errored
+  # after the rollout had in fact succeeded.
+  timeout = 900
   values = concat([
     templatefile(local.loki_values_template,
       {
