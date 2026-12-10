@@ -60,7 +60,7 @@ module "envoy_gateway" {
   source = "github.com/contiamo/terraform?ref=envoy-gateway/v1.0.0"
 
 
-  chart_version               = "v1.10.0"
+  chart_version               = "v1.10.1"
   replicas                    = 2
   cert_manager_cluster_issuer = "letsencrypt-production"
 
@@ -127,7 +127,7 @@ module "envoy_gateway" {
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| chart_version | Envoy Gateway Helm chart version | `string` | `"v1.10.0"` | no |
+| chart_version | Envoy Gateway Helm chart version | `string` | `"v1.10.1"` | no |
 | namespace | Kubernetes namespace | `string` | `"envoy-gateway-system"` | no |
 | replicas | Number of Envoy proxy replicas | `number` | `2` | no |
 | proxy_resources | Requests (and optional limits) for the Envoy proxy container of every gateway. Null keeps Envoy Gateway's default (100m / 512Mi, no limits) | `object({ requests = map(string), limits = optional(map(string), {}) })` | `null` | no |
