@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Only the Helm charts whose version is set inside a module: Alloy (monitoring, tempo) and Tempo (tempo). Everything else in this repo is updated by its own workflow or by the caller.",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["terraform"],
+  "includePaths": ["monitoring/**", "tempo/**"],
+  "labels": ["automated"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "fix",
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Off by default, so providers and registry modules are left alone.",
+      "matchPackageNames": ["*"],
+      "enabled": false
+    },
+    {
+      "description": "Alloy: one PR for all three releases (alloy-v1, alloy-logs, alloy-tracing). Read the Alloy release notes for breaking changes to the components we use.",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["alloy"],
+      "enabled": true,
+      "groupName": "Grafana Alloy",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Tempo chart.",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["tempo"],
+      "enabled": true,
+      "groupName": "Grafana Tempo",
+      "separateMajorMinor": false
+    }
+  ]
+}

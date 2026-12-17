@@ -1,0 +1,147 @@
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+otelcol.receiver.otlp "apps" {
+  http {
+    endpoint = "0.0.0.0:${otlp_port}"
+  }
+
+  output {
+    traces = [otelcol.processor.memory_limiter.default.input]
+  }
+}
+
+otelcol.processor.memory_limiter "default" {
+  check_interval         = "1s"
+  limit_percentage       = 80
+  spike_limit_percentage = 20
+
+  output {
+    traces = [otelcol.processor.transform.untrusted.input]
+  }
+}
+
+// k8sattributes keeps a value the app already sent. Remove those first, so an
+// app cannot claim another namespace or tenant.
+otelcol.processor.transform "untrusted" {
+  error_mode = "propagate"
+
+  trace_statements {
+    context    = "resource"
+    statements = [
+      `delete_matching_keys(attributes, "^(k8s|contiamo)[.]")`,
+    ]
+  }
+
+  output {
+    traces = [otelcol.processor.k8sattributes.sender.input]
+  }
+}
+
+// Identify the sending pod by its IP address, and its tenant by the label on
+// its namespace.
+otelcol.processor.k8sattributes "sender" {
+  wait_for_metadata = true
+
+  extract {
+    metadata = ["k8s.namespace.name", "k8s.pod.name"]
+
+    label {
+      from     = "namespace"
+      key      = "${tenant_label}"
+      tag_name = "contiamo.tenant"
+    }
+  }
+
+  pod_association {
+    source {
+      from = "connection"
+    }
+  }
+
+  output {
+    traces = [
+%{ for id, t in tenants ~}
+      otelcol.processor.filter.${id}.input,
+%{ endfor ~}
+    ]
+  }
+}
+%{ for id, t in tenants }
+// Tenant ${id}. Spans of other or unknown senders are dropped.
+otelcol.processor.filter "${id}" {
+  error_mode = "propagate"
+
+  traces {
+    span = [
+      `resource.attributes["contiamo.tenant"] == nil or resource.attributes["contiamo.tenant"] != "${id}"`,
+    ]
+  }
+
+  output {
+    traces = [otelcol.processor.transform.${id}.input]
+  }
+}
+
+// Keep listed attributes only. Error messages go too, because they can quote
+// user input; the exception type stays. On an error the data is dropped
+// rather than passed on unfiltered.
+otelcol.processor.transform "${id}" {
+  error_mode = "propagate"
+
+  trace_statements {
+    context    = "resource"
+    statements = [
+      `keep_keys(attributes, ${jsonencode(resource_attributes)})`,
+    ]
+  }
+
+  trace_statements {
+    context    = "scope"
+    statements = [
+      `keep_keys(attributes, [])`,
+    ]
+  }
+
+  trace_statements {
+    context    = "span"
+    statements = [
+      `keep_keys(attributes, ${jsonencode(t.span_attributes)})`,
+      `set(status.message, "")`,
+      `set(trace_state, "")`,
+    ]
+  }
+
+  trace_statements {
+    context    = "spanevent"
+    statements = [
+      `keep_keys(attributes, ["exception.type"])`,
+    ]
+  }
+
+  output {
+    traces = [otelcol.processor.batch.${id}.input]
+  }
+}
+
+otelcol.processor.batch "${id}" {
+  output {
+    traces = [otelcol.exporter.otlphttp.${id}.input]
+  }
+}
+
+otelcol.exporter.otlphttp "${id}" {
+  client {
+    endpoint = "${tempo_otlp_url}"
+    headers  = {
+      "X-Scope-OrgID" = "${id}",
+    }
+
+    tls {
+      insecure = true
+    }
+  }
+}
+%{ endfor ~}

@@ -1,0 +1,32 @@
+# Replaces the chart's generated config, which also opens Jaeger receivers.
+stream_over_http_enabled: false
+# Tempo takes the tenant from the X-Scope-OrgID header. alloy-tracing sets it
+# for writes, the Grafana data source for reads.
+multitenancy_enabled: true
+usage_report:
+  reporting_enabled: ${reporting}
+server:
+  http_listen_port: ${tempo_port}
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 0.0.0.0:${otlp_port}
+backend_scheduler:
+  provider:
+    compaction:
+      compaction:
+        block_retention: ${retention}
+backend_worker:
+  compaction:
+    block_retention: ${retention}
+storage:
+  trace:
+    backend: s3
+    s3:
+      bucket: ${bucket}
+      region: ${region}
+      endpoint: s3.${region}.amazonaws.com
+    wal:
+      path: ${data_directory}/wal
