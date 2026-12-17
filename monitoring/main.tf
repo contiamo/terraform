@@ -291,13 +291,27 @@ resource "helm_release" "grafana_alloy" {
   name       = "alloy-v1"
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
-  version    = "1.12.1"
+  version    = "1.17.0"
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
   values = [
     <<-EOT
     controller:
       type: 'statefulset'
       replicas: 1
+
+    # Least privilege instead of the chart's broad default role: this
+    # release only reads events. The chart fails to render when either list is
+    # empty, so the one rule is split by API group: the same events are served
+    # by the core group and by events.k8s.io.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: ["events"]
+          verbs: ["get", "list", "watch"]
+      clusterRules:
+        - apiGroups: ["events.k8s.io"]
+          resources: ["events"]
+          verbs: ["get", "list", "watch"]
 
     alloy:
       configMap:
@@ -331,7 +345,7 @@ resource "helm_release" "grafana_alloy_logs" {
   name       = "alloy-logs"
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
-  version    = "1.12.1"
+  version    = "1.17.0"
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
   values = [
     <<-EOT
@@ -352,6 +366,19 @@ resource "helm_release" "grafana_alloy_logs" {
             hostPath:
               path: /var/lib/alloy-logs
               type: DirectoryOrCreate
+
+    # Least privilege instead of the chart's broad default role: this
+    # release only lists pods, to find their log files on the node. The chart
+    # fails to render when either list is empty, so the verbs are split.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["get", "list"]
+      clusterRules:
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["watch"]
 
     alloy:
       mounts:
