@@ -1,0 +1,30 @@
+name: Renovate
+
+on:
+  schedule:
+    - cron: "30 9 * * 1-5" # weekdays at 09:30 UTC, after the module update workflows
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: "Only log what Renovate would do"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: renovatebot/github-action@v48.0.2
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun && 'full' || '' }}
+        with:
+          configurationFile: .github/renovate.json
+          # The CI bot's token, so that the pull requests trigger the release
+          # plan and title checks.
+          token: ${{ secrets.CONTIAMO_CI_TOKEN }}
