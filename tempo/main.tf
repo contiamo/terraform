@@ -160,10 +160,8 @@ resource "helm_release" "alloy_tracing" {
       }
     }
     controller = {
-      type     = "deployment"
-      replicas = 2
-      # There is no config reloader; a changed config rolls the pods.
-      podAnnotations      = { "checksum/config" = sha256(local.alloy_config) }
+      type                = "deployment"
+      replicas            = 2
       podDisruptionBudget = { enabled = true, maxUnavailable = 1 }
       topologySpreadConstraints = [{
         maxSkew           = 1
@@ -173,6 +171,7 @@ resource "helm_release" "alloy_tracing" {
       }]
       volumes = { extra = [{ name = "tmp", emptyDir = {} }] }
     }
+    # Without the reloader, the chart rolls the pods when the config changes.
     configReloader = { enabled = false }
     alloy = {
       enableReporting = false
