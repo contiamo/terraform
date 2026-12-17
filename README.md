@@ -45,6 +45,7 @@ Notes:
 | [onepassword-secret](./onepassword-secret) | Wraps `onepassword_item` data lookups for use in modules |
 | [slack](./slack) | Slack channel creation and user management |
 | [tailscale](./tailscale) | Tailscale operator + identity setup |
+| [tempo](./tempo) | Distributed tracing on EKS (Tempo, trace collector `alloy-tracing`) |
 | [whitesky](./whitesky) | Whitesky service configuration |
 
 ## Release process
