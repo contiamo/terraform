@@ -1,3 +1,10 @@
+# The rules sidecar watches ConfigMaps and Secrets for Loki alert rules, which
+# this stack does not use. Without it Loki needs no access to Secrets.
+sidecar:
+  rules:
+    enabled: false
+rbac:
+  namespaced: true
 serviceAccount:
   name: ${LOKI_SVC_ACCOUNT_NAME}
   annotations:

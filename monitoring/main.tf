@@ -217,6 +217,7 @@ resource "helm_release" "monitoring" {
   values = concat([
     templatefile("${path.module}/assets/helm-values-monitoring.tpl",
       {
+        TARGET_NAMESPACE                                        = kubernetes_namespace_v1.monitoring.metadata[0].name,
         GRAFANA_PVC_SIZE                                        = var.grafana_pvc_size,
         GRAFANA_RESOURCES                                       = yamlencode(var.grafana_resources),
         GRAFANA_PVC_STORAGE_CLASS                               = var.grafana_pvc_storage_class,
@@ -299,6 +300,20 @@ resource "helm_release" "grafana_alloy" {
       type: 'statefulset'
       replicas: 1
 
+    # Least privilege instead of the chart's broad default role: this
+    # release only reads events. The chart fails to render when either list is
+    # empty, so the one rule is split by API group: the same events are served
+    # by the core group and by events.k8s.io.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: ["events"]
+          verbs: ["get", "list", "watch"]
+      clusterRules:
+        - apiGroups: ["events.k8s.io"]
+          resources: ["events"]
+          verbs: ["get", "list", "watch"]
+
     alloy:
       configMap:
         create: true
@@ -352,6 +367,19 @@ resource "helm_release" "grafana_alloy_logs" {
             hostPath:
               path: /var/lib/alloy-logs
               type: DirectoryOrCreate
+
+    # Least privilege instead of the chart's broad default role: this
+    # release only lists pods, to find their log files on the node. The chart
+    # fails to render when either list is empty, so the verbs are split.
+    rbac:
+      rules:
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["get", "list"]
+      clusterRules:
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["watch"]
 
     alloy:
       mounts:
