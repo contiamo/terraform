@@ -521,6 +521,40 @@ resource "helm_release" "grafana_alloy_logs" {
 
             forward_to = [loki.write.local.receiver]
           }
+          %{~if local.is_eks~}
+
+          // EKS only: connections blocked by a network policy. The VPC CNI
+          // node agent writes them to a file on the node, not to its
+          // container output, so the pod pipeline above never sees them.
+          // The file also holds the agent's debug log; keep only the DENY
+          // lines (the add-on's enablePolicyEventLogs = "deny-only" writes
+          // no ACCEPT lines). Query: {job="network-policy-agent"}.
+          local.file_match "network_policy_agent" {
+            path_targets = [{
+              "__path__" = "/var/log/aws-routed-eni/network-policy-agent.log",
+              "job"      = "network-policy-agent",
+              "node"     = sys.env("HOSTNAME"),
+            }]
+          }
+
+          loki.source.file "network_policy_agent" {
+            targets    = local.file_match.network_policy_agent.targets
+            forward_to = [loki.process.network_policy_agent.receiver]
+          }
+
+          loki.process "network_policy_agent" {
+            stage.match {
+              selector = "{job=\"network-policy-agent\"} !~ \"DENY\""
+              action   = "drop"
+            }
+
+            stage.label_drop {
+              values = ["filename"]
+            }
+
+            forward_to = [loki.write.local.receiver]
+          }
+          %{~endif~}
 
           loki.write "local" {
             endpoint {
