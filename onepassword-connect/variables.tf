@@ -12,7 +12,7 @@ variable "chart_version" {
     https://github.com/1Password/connect-helm-charts
   EOT
   type        = string
-  default     = "2.4.3"
+  default     = "2.4.4"
 }
 
 variable "namespace" {
