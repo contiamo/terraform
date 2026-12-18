@@ -9,7 +9,22 @@ crds:
   upgradeJob:
     enabled: true
 
+# No metrics about Secrets, so kube-state-metrics needs no right to list them.
+kube-state-metrics:
+  collectorsExclude:
+    - secrets
+
 grafana:
+  # Role instead of ClusterRole: the sidecars read Secrets and ConfigMaps in
+  # Grafana's own namespace only. Dashboards and data sources in any other
+  # namespace are not picked up.
+  rbac:
+    namespaced: true
+  sidecar:
+    dashboards:
+      searchNamespace: ${TARGET_NAMESPACE}
+    datasources:
+      searchNamespace: ${TARGET_NAMESPACE}
   assertNoLeakedSecrets: false
   adminUser: ${GRAFANA_ADMIN_USER}
   adminPassword: ${GRAFANA_ADMIN_PASSWORD}

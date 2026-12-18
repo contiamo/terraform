@@ -2,6 +2,10 @@
 
 Sets up the standard Contiamo Grafana / Prometheus / Alertmanager / Loki stack on a Kubernetes cluster, fronted by Gateway API (Envoy Gateway). Log shipping is provided by Grafana Alloy (replaces promtail): a DaemonSet (`alloy-logs`) tails the pod log files on each node, so pods that finish within seconds are covered too, and a one-replica StatefulSet (`alloy-v1`) ships cluster events.
 
+The Alloy releases have narrow cluster roles: `alloy-v1` reads events, `alloy-logs` reads pods. Neither can read Secrets or pod logs through the API. A new Alloy component may need a rule added in `main.tf`.
+
+Grafana picks up dashboards and data sources (ConfigMaps or Secrets labelled `grafana_dashboard` / `grafana_datasource`) only from the namespace of this stack. Loki alert rules from ConfigMaps (`loki_rule`) and `kube_secret_*` metrics are switched off.
+
 Two flavours are supported via `target_cluster`:
 
 - **`eks` (default)** — Loki uses IRSA to talk to its S3 bucket; PVCs use the cluster's default StorageClass.
