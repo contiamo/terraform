@@ -113,6 +113,13 @@ resource "helm_release" "envoy_gateway" {
   skip_crds        = true
   max_history      = 3
   timeout          = 600
+
+  # The controller (reads every Secret for TLS) and the certgen Job. The Envoy
+  # proxies it creates are not affected: they serve traffic.
+  values = var.system_scheduling == null ? [] : [yamlencode({
+    deployment = { pod = var.system_scheduling }
+    certgen    = { job = var.system_scheduling }
+  })]
 }
 
 # GatewayClass for each gateway

@@ -97,7 +97,8 @@ resource "helm_release" "this" {
           "eks.amazonaws.com/role-arn" = aws_iam_role.this.arn
         }
       }
-    })
+    }),
+    var.system_scheduling == null ? "{}" : yamlencode(var.system_scheduling),
   ]
 
   set = concat(
