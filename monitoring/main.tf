@@ -126,6 +126,10 @@ resource "helm_release" "loki" {
     # Optional image override, for a patch release the chart does not ship yet.
     # Unset adds nothing, so existing callers see no change.
     var.loki_image_tag == null ? [] : [yamlencode({ loki = { image = { tag = var.loki_image_tag } } })],
+    # Every Loki component except the canary DaemonSet.
+    var.system_scheduling == null ? [] : [yamlencode({
+      for c in ["read", "write", "backend", "gateway", "chunksCache", "resultsCache"] : c => var.system_scheduling
+    })],
   )
 }
 # Prepare Loki datasource conmfigmap that will be picked up by Grafana:
@@ -262,6 +266,26 @@ resource "helm_release" "monitoring" {
     # Optional Grafana image override, for a security patch the bundled
     # Grafana chart does not ship yet. Unset adds nothing.
     var.grafana_image_tag == null ? [] : [yamlencode({ grafana = { image = { tag = var.grafana_image_tag } } })],
+    # Operator (reads every Secret it renders), Prometheus, Alertmanager,
+    # kube-state-metrics, Grafana and the hook Jobs. node-exporter stays a
+    # DaemonSet on every node.
+    var.system_scheduling == null ? [] : [yamlencode({
+      prometheusOperator = merge(var.system_scheduling, {
+        admissionWebhooks = {
+          deployment = var.system_scheduling
+          patch      = var.system_scheduling
+        }
+      })
+      prometheus   = { prometheusSpec = var.system_scheduling }
+      alertmanager = { alertmanagerSpec = var.system_scheduling }
+      # Also exports the selected node labels (kube_node_labels), so an
+      # alert can tell which pods run outside the dedicated pool.
+      "kube-state-metrics" = merge(var.system_scheduling, {
+        metricLabelsAllowlist = ["nodes=[${join(",", keys(var.system_scheduling.nodeSelector))}]"]
+      })
+      grafana = var.system_scheduling
+      crds    = { upgradeJob = var.system_scheduling }
+    })],
   )
 }
 
@@ -294,7 +318,7 @@ resource "helm_release" "grafana_alloy" {
   chart      = "alloy"
   version    = "1.12.1"
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
-  values = [
+  values = concat([
     <<-EOT
     controller:
       type: 'statefulset'
@@ -335,7 +359,10 @@ resource "helm_release" "grafana_alloy" {
           }
 
     EOT
-  ]
+    ],
+    # The event shipper; the alloy-logs DaemonSet stays on every node.
+    var.system_scheduling == null ? [] : [yamlencode({ controller = var.system_scheduling })],
+  )
 }
 
 resource "helm_release" "grafana_alloy_logs" {
@@ -591,4 +618,6 @@ resource "helm_release" "blackbox_exporter" {
   chart      = "prometheus-blackbox-exporter"
   version    = var.blackbox_exporter_version
   namespace  = kubernetes_namespace_v1.monitoring.metadata[0].name
+
+  values = var.system_scheduling == null ? [] : [yamlencode(var.system_scheduling)]
 }
