@@ -355,6 +355,18 @@ resource "helm_release" "grafana_alloy_logs" {
       # Every node runs pods whose logs we want, tainted or not.
       tolerations:
         - operator: Exists
+      # Except Fargate nodes: each runs one pod in its own micro-VM and takes
+      # no DaemonSet pods, so a pod for one would stay Pending. The same rule
+      # as the EKS add-ons (aws-node, kube-proxy). Harmless where no node has
+      # the label.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: eks.amazonaws.com/compute-type
+                    operator: NotIn
+                    values: ["fargate"]
       # Nodes that were already full when the DaemonSet arrived (pod count or
       # memory) left alloy-logs Pending; without a priority it cannot preempt
       # anything. system-node-critical is the usual class for node agents:
