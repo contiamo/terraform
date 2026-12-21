@@ -3,6 +3,40 @@ coreDns:
 kubeDns:
   enabled: false
 
+# Kubelet scrapes: the chart's default rule for each endpoint (keep
+# metrics_path), plus: not the kubelets of Fargate nodes. Fargate lets
+# nothing reach them on 10250, so every scrape timed out (TargetDown).
+kubelet:
+  serviceMonitor:
+    relabelings:
+      - action: replace
+        sourceLabels: [__metrics_path__]
+        targetLabel: metrics_path
+      - action: drop
+        sourceLabels: [__meta_kubernetes_endpoint_address_target_name]
+        regex: fargate-.*
+    cAdvisorRelabelings:
+      - action: replace
+        sourceLabels: [__metrics_path__]
+        targetLabel: metrics_path
+      - action: drop
+        sourceLabels: [__meta_kubernetes_endpoint_address_target_name]
+        regex: fargate-.*
+    probesRelabelings:
+      - action: replace
+        sourceLabels: [__metrics_path__]
+        targetLabel: metrics_path
+      - action: drop
+        sourceLabels: [__meta_kubernetes_endpoint_address_target_name]
+        regex: fargate-.*
+    resourceRelabelings:
+      - action: replace
+        sourceLabels: [__metrics_path__]
+        targetLabel: metrics_path
+      - action: drop
+        sourceLabels: [__meta_kubernetes_endpoint_address_target_name]
+        regex: fargate-.*
+
 # Required by kube-prometheus-stack 83.x to upgrade CRDs in place rather
 # than requiring out-of-band kubectl runs.
 crds:
