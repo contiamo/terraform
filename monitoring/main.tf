@@ -276,11 +276,15 @@ resource "helm_release" "monitoring" {
           patch      = var.system_scheduling
         }
       })
-      prometheus           = { prometheusSpec = var.system_scheduling }
-      alertmanager         = { alertmanagerSpec = var.system_scheduling }
-      "kube-state-metrics" = var.system_scheduling
-      grafana              = var.system_scheduling
-      crds                 = { upgradeJob = var.system_scheduling }
+      prometheus   = { prometheusSpec = var.system_scheduling }
+      alertmanager = { alertmanagerSpec = var.system_scheduling }
+      # Also exports the selected node labels (kube_node_labels), so an
+      # alert can tell which pods run outside the dedicated pool.
+      "kube-state-metrics" = merge(var.system_scheduling, {
+        metricLabelsAllowlist = ["nodes=[${join(",", keys(var.system_scheduling.nodeSelector))}]"]
+      })
+      grafana = var.system_scheduling
+      crds    = { upgradeJob = var.system_scheduling }
     })],
   )
 }
