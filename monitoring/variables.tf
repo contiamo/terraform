@@ -404,3 +404,17 @@ variable "loki_image_tag" {
     loki_version ships that Loki version or newer.
   EOT
 }
+
+variable "system_scheduling" {
+  description = "Node selection for the stack's controllers and stores (Prometheus operator, Prometheus, Alertmanager, kube-state-metrics, Grafana, Loki except the canary, the alloy-v1 event shipper, the blackbox exporter), e.g. to keep them on a dedicated, tainted node pool. An object with `nodeSelector` (map of labels) and `tolerations` (list of Kubernetes tolerations), passed as is to each chart. The DaemonSets (node-exporter, alloy-logs, loki-canary) are not affected. Null leaves the charts' defaults."
+  type = object({
+    nodeSelector = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = optional(string)
+      effect   = optional(string)
+    }))
+  })
+  default = null
+}
