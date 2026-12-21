@@ -190,3 +190,17 @@ variable "gateways" {
     error_message = "topology_spread_constraints[*].when_unsatisfiable must be one of: DoNotSchedule, ScheduleAnyway."
   }
 }
+
+variable "system_scheduling" {
+  description = "Node selection for the Envoy Gateway controller and its certgen Job (not the Envoy proxies), e.g. to keep it on a dedicated, tainted node pool. An object with `nodeSelector` (map of labels) and `tolerations` (list of Kubernetes tolerations). Null leaves the chart's defaults."
+  type = object({
+    nodeSelector = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = optional(string)
+      effect   = optional(string)
+    }))
+  })
+  default = null
+}

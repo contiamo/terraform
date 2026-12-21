@@ -91,3 +91,17 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "system_scheduling" {
+  description = "Node selection for external-dns (writes Route 53), e.g. to keep it on a dedicated, tainted node pool. An object with `nodeSelector` (map of labels) and `tolerations` (list of Kubernetes tolerations). Null leaves the chart's defaults."
+  type = object({
+    nodeSelector = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = optional(string)
+      effect   = optional(string)
+    }))
+  })
+  default = null
+}
