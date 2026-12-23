@@ -5,5 +5,5 @@ variable "crd_version" {
   # See "Envoy Gateway compatibility" in README.md.
   description = "Gateway API CRD version to install (must have a matching file at crds/<version>-standard-install.yaml). Must be a minor supported by the Envoy Gateway release on the cluster; see README."
   type        = string
-  default     = "v1.6.2"
+  default     = "v1.7.1"
 }
