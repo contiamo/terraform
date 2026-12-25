@@ -9,6 +9,7 @@
 # for the daily update-karpenter workflow to open a PR).
 locals {
   supported_versions = [
+    "1.16.0",
     "1.15.3",
     "1.15.2",
     "1.15.1",
